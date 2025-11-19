@@ -3,484 +3,318 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>NutriTrack Pro Dashboard</title>
+    <title>NutriTrack AI - Indian Diet Edition</title>
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/showdown/dist/showdown.min.js"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     
     <style>
         :root {
-            --primary: #6366f1;
-            --secondary: #818cf8;
-            --success: #10b981; /* Protein color */
-            --warning: #f59e0b; /* Fat color */
-            --info: #3b82f6;    /* Carb color */
-            --danger: #ef4444;
-            --dark: #1f2937;
-            --light: #f3f4f6;
-            --white: #ffffff;
-            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --primary: #ff9933; /* Saffron for Indian theme */
+            --secondary: #138808; /* Green */
+            --blue: #000080; /* Chakra Blue */
+            --bg: #f8f9fa;
+            --surface: #ffffff;
+            --text: #1f2937;
         }
 
         * { box-sizing: border-box; margin: 0; padding: 0; }
-
-        body {
-            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
-            background-color: var(--light);
-            color: var(--dark);
-            padding: 20px;
-        }
-
-        .app-container {
-            max-width: 1000px;
-            margin: 0 auto;
-            display: grid;
-            grid-template-columns: 2fr 1fr;
-            gap: 20px;
-        }
-
-        /* Responsive Mobile */
-        @media (max-width: 768px) {
-            .app-container { grid-template-columns: 1fr; }
-        }
-
-        /* Cards */
-        .card {
-            background: var(--white);
-            border-radius: 16px;
-            padding: 24px;
-            box-shadow: var(--shadow);
-            margin-bottom: 20px;
-        }
-
-        h2, h3 { margin-bottom: 15px; color: #111827; }
-        h3 { font-size: 1.1rem; opacity: 0.8; }
-
-        /* Header */
-        header {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            margin-bottom: 25px;
-        }
+        body { font-family: 'Segoe UI', sans-serif; background: var(--bg); color: var(--text); padding: 20px; }
         
-        .btn-reset {
-            background: transparent;
-            color: var(--danger);
-            border: 1px solid var(--danger);
-            padding: 8px 16px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-        }
+        .app-container { max-width: 1000px; margin: 0 auto; display: grid; gap: 20px; }
+        @media(min-width: 768px) { .app-container { grid-template-columns: 1.5fr 1fr; } }
+
+        .card { background: var(--surface); padding: 25px; border-radius: 15px; box-shadow: 0 4px 15px rgba(0,0,0,0.05); }
         
-        .btn-settings {
-            background: var(--dark);
-            color: white;
-            border: none;
-            padding: 8px 16px;
-            border-radius: 8px;
-            cursor: pointer;
-            margin-right: 10px;
-        }
+        /* Headers */
+        header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+        h1 { color: var(--blue); font-size: 1.5rem; }
+        h1 i { color: var(--primary); margin-right: 10px; }
 
-        /* Stats Grid */
-        .stats-grid {
-            display: grid;
-            grid-template-columns: repeat(4, 1fr);
-            gap: 15px;
-            margin-bottom: 20px;
+        /* AI Input Section */
+        .ai-box { position: relative; margin-bottom: 20px; }
+        .ai-input {
+            width: 100%; padding: 15px; padding-right: 50px;
+            border: 2px solid #eee; border-radius: 12px;
+            font-size: 1rem; transition: 0.3s;
+            font-family: inherit;
         }
-        @media (max-width: 600px) { .stats-grid { grid-template-columns: 1fr 1fr; } }
-
-        .stat-card {
-            background: #f9fafb;
-            padding: 15px;
-            border-radius: 12px;
-            text-align: center;
-            border: 1px solid #e5e7eb;
-        }
+        .ai-input:focus { border-color: var(--primary); outline: none; }
         
-        .stat-val { font-size: 1.5rem; font-weight: 800; display: block; margin-bottom: 5px; }
-        .stat-label { font-size: 0.85rem; color: #6b7280; text-transform: uppercase; letter-spacing: 0.5px; }
+        .magic-btn {
+            position: absolute; right: 8px; top: 8px; bottom: 8px;
+            background: linear-gradient(135deg, #ff9933, #ff5e62);
+            color: white; border: none; padding: 0 20px;
+            border-radius: 8px; cursor: pointer; font-weight: bold;
+            transition: 0.3s;
+        }
+        .magic-btn:hover { transform: scale(1.05); }
+        .magic-btn:disabled { opacity: 0.7; cursor: wait; }
+
+        /* Manual Edit Form (Hidden by default, shows after AI) */
+        .manual-form { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 15px; display: none; }
+        .manual-form.active { display: grid; animation: slideDown 0.3s; }
+        .manual-form input { padding: 10px; border: 1px solid #ddd; border-radius: 8px; }
+        .btn-confirm { grid-column: span 2; background: var(--secondary); color: white; border: none; padding: 10px; border-radius: 8px; cursor: pointer; }
+
+        /* Stats & List */
+        .stats-row { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 20px; }
+        .stat-box { text-align: center; padding: 10px; background: #f0fdf4; border-radius: 10px; border: 1px solid #dcfce7; }
+        .stat-val { display: block; font-weight: 800; font-size: 1.2rem; }
         
-        /* Progress Bars */
-        .progress-container { margin-bottom: 15px; }
-        .progress-header { display: flex; justify-content: space-between; font-size: 0.9rem; margin-bottom: 5px; }
-        .progress-bar-bg { width: 100%; background: #e5e7eb; height: 10px; border-radius: 10px; overflow: hidden; }
-        .progress-fill { height: 100%; transition: width 0.5s ease; }
+        .food-list { list-style: none; }
+        .food-item { display: flex; justify-content: space-between; padding: 15px 0; border-bottom: 1px solid #eee; align-items: center; }
+        .macros-tag { font-size: 0.8rem; color: #666; background: #f3f4f6; padding: 4px 8px; border-radius: 20px; margin-top: 5px; display: inline-block; }
 
-        /* Colors for macros */
-        .c-prot { color: var(--success); }
-        .bg-prot { background: var(--success); }
-        .c-carb { color: var(--info); }
-        .bg-carb { background: var(--info); }
-        .c-fat { color: var(--warning); }
-        .bg-fat { background: var(--warning); }
-        .c-cal { color: var(--primary); }
-        .bg-cal { background: var(--primary); }
+        /* API Key Modal */
+        .modal-overlay { position: fixed; top: 0; left: 0; width: 100%; height: 100%; background: rgba(0,0,0,0.5); display: none; place-items: center; z-index: 1000; }
+        .modal { background: white; padding: 30px; border-radius: 15px; width: 90%; max-width: 400px; }
+        .api-input { width: 100%; padding: 10px; border: 1px solid #ccc; border-radius: 8px; margin: 10px 0; }
 
-        /* Form */
-        .add-food-form {
-            display: grid;
-            grid-template-columns: 2fr 1fr 1fr 1fr auto;
-            gap: 10px;
-            align-items: end;
-        }
-        @media (max-width: 600px) {
-            .add-food-form { grid-template-columns: 1fr 1fr; }
-            .add-food-form button { grid-column: span 2; }
-            .add-food-form input:first-child { grid-column: span 2; }
-        }
-
-        .input-group label { display: block; font-size: 0.75rem; margin-bottom: 4px; font-weight: 600; }
-        .input-group input {
-            width: 100%;
-            padding: 10px;
-            border: 1px solid #d1d5db;
-            border-radius: 8px;
-            font-size: 0.9rem;
-        }
-
-        .btn-add {
-            background: var(--primary);
-            color: white;
-            border: none;
-            padding: 11px 20px;
-            border-radius: 8px;
-            cursor: pointer;
-            font-weight: 600;
-            height: 42px;
-        }
-        .btn-add:hover { background: var(--secondary); }
-
-        /* List */
-        .food-list { list-style: none; max-height: 400px; overflow-y: auto; }
-        .food-item {
-            display: flex;
-            justify-content: space-between;
-            align-items: center;
-            padding: 12px 0;
-            border-bottom: 1px solid #f3f4f6;
-        }
-        .food-info strong { display: block; font-size: 1rem; }
-        .food-macros { font-size: 0.8rem; color: #6b7280; margin-top: 2px; }
-        .food-macros span { margin-right: 10px; }
+        @keyframes slideDown { from {opacity: 0; transform: translateY(-10px);} to {opacity: 1; transform: translateY(0);} }
         
-        .delete-btn {
-            color: #9ca3af;
-            background: none;
-            border: none;
-            cursor: pointer;
-            padding: 5px;
-        }
-        .delete-btn:hover { color: var(--danger); }
-
-        /* Goal Modal */
-        #goal-modal {
-            display: none;
-            position: fixed; top: 0; left: 0; width: 100%; height: 100%;
-            background: rgba(0,0,0,0.5);
-            justify-content: center; align-items: center;
-        }
-        .modal-content {
-            background: white; padding: 30px; border-radius: 16px; width: 90%; max-width: 400px;
-        }
-        .modal-form input { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ddd; border-radius: 8px; }
-        .modal-actions { display: flex; justify-content: flex-end; gap: 10px; margin-top: 15px; }
-
+        /* Loading Spinner */
+        .fa-spin { animation: fa-spin 1s infinite linear; }
+        @keyframes fa-spin { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
     </style>
 </head>
 <body>
 
-    <div class="app-container">
-        <section>
-            <header>
-                <h1><i class="fas fa-utensils c-cal"></i> NutriTrack Pro</h1>
-                <div>
-                    <button class="btn-settings" onclick="openModal()"><i class="fas fa-cog"></i> Goals</button>
-                    <button class="btn-reset" onclick="resetDay()">Reset Day</button>
-                </div>
-            </header>
+<div class="app-container">
+    <section>
+        <header>
+            <h1><i class="fas fa-pepper-hot"></i> NutriTrack AI</h1>
+            <button onclick="openSettings()" style="border:none; background:none; font-size:1.2rem; cursor:pointer;"><i class="fas fa-cog"></i></button>
+        </header>
 
-            <div class="card">
-                <h3>Add Entry</h3>
-                <form id="food-form" class="add-food-form">
-                    <div class="input-group">
-                        <label>Food Name</label>
-                        <input type="text" id="name" placeholder="e.g. Grilled Chicken" required>
-                    </div>
-                    <div class="input-group">
-                        <label>Cals</label>
-                        <input type="number" id="cals" placeholder="0" required>
-                    </div>
-                    <div class="input-group">
-                        <label>Protein (g)</label>
-                        <input type="number" id="prot" placeholder="0">
-                    </div>
-                    <div class="input-group">
-                        <label>Carbs (g)</label>
-                        <input type="number" id="carb" placeholder="0">
-                    </div>
-                    <div class="input-group">
-                        <label>Fat (g)</label>
-                        <input type="number" id="fat" placeholder="0">
-                    </div>
-                    <button type="submit" class="btn-add"><i class="fas fa-plus"></i></button>
-                </form>
+        <div class="card">
+            <h3><i class="fas fa-magic"></i> What did you eat?</h3>
+            <div class="ai-box">
+                <input type="text" id="ai-input" class="ai-input" placeholder="e.g. 2 Rotis, Dal Tadka and a cup of Chai...">
+                <button class="magic-btn" id="ai-btn" onclick="analyzeFood()">
+                    <i class="fas fa-wand-magic-sparkles"></i> Add
+                </button>
             </div>
+            <p style="font-size: 0.8rem; color: #666; margin-top: -10px; margin-bottom: 15px;">
+                *Focuses on Indian portion sizes (Katoris, Plates).
+            </p>
 
-            <div class="card">
-                <h3>Today's Log</h3>
-                <ul id="food-list" class="food-list">
-                    </ul>
-                <div id="empty-state" style="text-align: center; color: #9ca3af; padding: 20px;">
-                    No food logged today yet.
-                </div>
-            </div>
-        </section>
-
-        <section>
-            <div class="card">
-                <h3>Daily Summary</h3>
-                
-                <div style="height: 200px; width: 100%; display: flex; justify-content: center; margin-bottom: 20px;">
-                    <canvas id="macroChart"></canvas>
-                </div>
-
-                <div class="progress-container">
-                    <div class="progress-header">
-                        <span>Calories</span>
-                        <span id="prog-cal-text">0 / 2000</span>
-                    </div>
-                    <div class="progress-bar-bg">
-                        <div id="bar-cal" class="progress-fill bg-cal" style="width: 0%"></div>
-                    </div>
-                </div>
-
-                <div class="progress-container">
-                    <div class="progress-header">
-                        <span>Protein</span>
-                        <span id="prog-prot-text">0 / 150g</span>
-                    </div>
-                    <div class="progress-bar-bg">
-                        <div id="bar-prot" class="progress-fill bg-prot" style="width: 0%"></div>
-                    </div>
-                </div>
-
-                <div class="progress-container">
-                    <div class="progress-header">
-                        <span>Carbs</span>
-                        <span id="prog-carb-text">0 / 250g</span>
-                    </div>
-                    <div class="progress-bar-bg">
-                        <div id="bar-carb" class="progress-fill bg-carb" style="width: 0%"></div>
-                    </div>
-                </div>
-
-                <div class="progress-container">
-                    <div class="progress-header">
-                        <span>Fats</span>
-                        <span id="prog-fat-text">0 / 70g</span>
-                    </div>
-                    <div class="progress-bar-bg">
-                        <div id="bar-fat" class="progress-fill bg-fat" style="width: 0%"></div>
-                    </div>
-                </div>
-            </div>
-
-            <div class="stats-grid">
-                <div class="stat-card">
-                    <span class="stat-val c-cal" id="total-cal">0</span>
-                    <span class="stat-label">Kcal</span>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-val c-prot" id="total-prot">0</span>
-                    <span class="stat-label">Prot</span>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-val c-carb" id="total-carb">0</span>
-                    <span class="stat-label">Carb</span>
-                </div>
-                <div class="stat-card">
-                    <span class="stat-val c-fat" id="total-fat">0</span>
-                    <span class="stat-label">Fat</span>
-                </div>
-            </div>
-        </section>
-    </div>
-
-    <div id="goal-modal">
-        <div class="modal-content">
-            <h2>Set Daily Goals</h2>
-            <form id="goal-form" class="modal-form">
-                <label>Calories Goal</label>
-                <input type="number" id="goal-cal-input" required>
-                <label>Protein Goal (g)</label>
-                <input type="number" id="goal-prot-input" required>
-                <label>Carbs Goal (g)</label>
-                <input type="number" id="goal-carb-input" required>
-                <label>Fat Goal (g)</label>
-                <input type="number" id="goal-fat-input" required>
-                
-                <div class="modal-actions">
-                    <button type="button" onclick="closeModal()" style="padding: 10px; background: #ddd; border:none; border-radius: 5px; cursor:pointer;">Cancel</button>
-                    <button type="submit" style="padding: 10px; background: var(--primary); color: white; border:none; border-radius: 5px; cursor:pointer;">Save Goals</button>
-                </div>
+            <form id="manual-form" class="manual-form">
+                <input type="text" id="m-name" placeholder="Food Name">
+                <input type="number" id="m-cal" placeholder="Calories">
+                <input type="number" id="m-prot" placeholder="Prot (g)">
+                <input type="number" id="m-carb" placeholder="Carb (g)">
+                <input type="number" id="m-fat" placeholder="Fat (g)">
+                <button type="button" onclick="confirmAdd()" class="btn-confirm">Confirm & Add to Log</button>
             </form>
         </div>
-    </div>
 
-    <script>
-        // --- STATE MANAGEMENT ---
-        let entries = JSON.parse(localStorage.getItem('entries')) || [];
-        let goals = JSON.parse(localStorage.getItem('goals')) || {
-            cal: 2000,
-            prot: 150,
-            carb: 250,
-            fat: 70
+        <div class="card" style="margin-top: 20px;">
+            <h3>Today's Meals</h3>
+            <ul id="food-list" class="food-list"></ul>
+        </div>
+    </section>
+
+    <section>
+        <div class="card">
+            <h3>Daily Overview</h3>
+            <div style="height:220px; display:flex; justify-content:center; margin-bottom:20px;">
+                <canvas id="macroChart"></canvas>
+            </div>
+            
+            <div class="stats-row">
+                <div class="stat-box" style="color: #ff9933">
+                    <span class="stat-val" id="disp-cal">0</span>
+                    <small>Kcal</small>
+                </div>
+                <div class="stat-box" style="color: #138808">
+                    <span class="stat-val" id="disp-prot">0</span>
+                    <small>Prot</small>
+                </div>
+                <div class="stat-box" style="color: #000080">
+                    <span class="stat-val" id="disp-carb">0</span>
+                    <small>Carb</small>
+                </div>
+                <div class="stat-box" style="color: #dc2626">
+                    <span class="stat-val" id="disp-fat">0</span>
+                    <small>Fat</small>
+                </div>
+            </div>
+        </div>
+    </section>
+</div>
+
+<div class="modal-overlay" id="settings-modal">
+    <div class="modal">
+        <h2>Setup AI</h2>
+        <p>To use the AI features, get a free API Key from Google AI Studio.</p>
+        <input type="password" id="api-key-input" class="api-input" placeholder="Paste Gemini API Key here...">
+        <div style="text-align: right; margin-top: 10px;">
+            <button onclick="saveSettings()" class="btn-confirm" style="width: auto; padding: 8px 20px;">Save</button>
+            <button onclick="closeSettings()" style="background:none; border:none; cursor:pointer; margin-left:10px;">Close</button>
+        </div>
+        <p style="font-size: 0.7rem; color: #888; margin-top: 10px;">Key is stored locally in your browser. Safe for GitHub Pages.</p>
+    </div>
+</div>
+
+<script>
+    // --- STATE ---
+    let meals = JSON.parse(localStorage.getItem('meals_ai')) || [];
+    let apiKey = localStorage.getItem('gemini_api_key') || '';
+    
+    // --- CHART ---
+    const ctx = document.getElementById('macroChart').getContext('2d');
+    let chart = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+            labels: ['Protein', 'Carbs', 'Fat'],
+            datasets: [{
+                data: [0,0,0],
+                backgroundColor: ['#138808', '#000080', '#dc2626'],
+                borderWidth: 0
+            }]
+        },
+        options: { cutout: '70%', plugins: { legend: { position: 'bottom' } } }
+    });
+
+    // --- INIT ---
+    function init() {
+        if(!apiKey) openSettings();
+        renderUI();
+    }
+
+    // --- AI LOGIC ---
+    async function analyzeFood() {
+        const input = document.getElementById('ai-input').value;
+        if(!input) return;
+        if(!apiKey) return alert('Please set your API Key in settings');
+
+        const btn = document.getElementById('ai-btn');
+        const originalText = btn.innerHTML;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Thinking...';
+        btn.disabled = true;
+
+        // Indian Context Prompt
+        const prompt = `
+        Act as an expert Indian Nutritionist. Analyze this food intake: "${input}".
+        Estimate calories and macros based on standard Indian portion sizes (e.g., 1 katori = 150g, 1 roti = 30-40g).
+        Assume standard preparation (e.g., dal includes tadka/ghee).
+        Return ONLY a JSON object with no markdown formatting:
+        { "name": "Short summary name", "calories": number, "protein": number, "carbs": number, "fat": number }
+        `;
+
+        try {
+            const response = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] })
+            });
+
+            const data = await response.json();
+            const aiText = data.candidates[0].content.parts[0].text;
+            
+            // Clean Markdown if present
+            const cleanJson = aiText.replace(/```json/g, '').replace(/```/g, '').trim();
+            const nutrients = JSON.parse(cleanJson);
+
+            // Populate Form
+            document.getElementById('m-name').value = nutrients.name;
+            document.getElementById('m-cal').value = nutrients.calories;
+            document.getElementById('m-prot').value = nutrients.protein;
+            document.getElementById('m-carb').value = nutrients.carbs;
+            document.getElementById('m-fat').value = nutrients.fat;
+
+            // Show Form
+            document.querySelector('.manual-form').classList.add('active');
+
+        } catch (error) {
+            console.error(error);
+            alert('Error analyzing food. Please check your API Key or try again.');
+        }
+
+        btn.innerHTML = originalText;
+        btn.disabled = false;
+    }
+
+    function confirmAdd() {
+        const name = document.getElementById('m-name').value;
+        if(!name) return;
+
+        const meal = {
+            id: Date.now(),
+            name: name,
+            cals: Number(document.getElementById('m-cal').value),
+            prot: Number(document.getElementById('m-prot').value),
+            carb: Number(document.getElementById('m-carb').value),
+            fat: Number(document.getElementById('m-fat').value)
         };
 
-        // --- CHART INIT ---
-        const ctx = document.getElementById('macroChart').getContext('2d');
-        let macroChart = new Chart(ctx, {
-            type: 'doughnut',
-            data: {
-                labels: ['Protein', 'Carbs', 'Fat'],
-                datasets: [{
-                    data: [0, 0, 0],
-                    backgroundColor: ['#10b981', '#3b82f6', '#f59e0b'],
-                    borderWidth: 0
-                }]
-            },
-            options: {
-                cutout: '70%',
-                plugins: {
-                    legend: { position: 'bottom' }
-                }
-            }
-        });
-
-        // --- FUNCTIONS ---
-
-        function updateUI() {
-            const list = document.getElementById('food-list');
-            const emptyState = document.getElementById('empty-state');
-            list.innerHTML = '';
-
-            let totals = { cal: 0, prot: 0, carb: 0, fat: 0 };
-
-            // 1. Render List & Calculate Totals
-            if (entries.length === 0) {
-                emptyState.style.display = 'block';
-            } else {
-                emptyState.style.display = 'none';
-                entries.forEach(entry => {
-                    totals.cal += entry.cals;
-                    totals.prot += entry.prot;
-                    totals.carb += entry.carb;
-                    totals.fat += entry.fat;
-
-                    const li = document.createElement('li');
-                    li.className = 'food-item';
-                    li.innerHTML = `
-                        <div class="food-info">
-                            <strong>${entry.name}</strong>
-                            <div class="food-macros">
-                                <span><i class="fas fa-fire c-cal"></i> ${entry.cals}</span>
-                                <span><strong class="c-prot">P:</strong> ${entry.prot}g</span>
-                                <span><strong class="c-carb">C:</strong> ${entry.carb}g</span>
-                                <span><strong class="c-fat">F:</strong> ${entry.fat}g</span>
-                            </div>
-                        </div>
-                        <button class="delete-btn" onclick="deleteEntry(${entry.id})"><i class="fas fa-trash"></i></button>
-                    `;
-                    list.appendChild(li);
-                });
-            }
-
-            // 2. Update Big Stats
-            document.getElementById('total-cal').innerText = totals.cal;
-            document.getElementById('total-prot').innerText = totals.prot;
-            document.getElementById('total-carb').innerText = totals.carb;
-            document.getElementById('total-fat').innerText = totals.fat;
-
-            // 3. Update Progress Bars
-            updateProgressBar('cal', totals.cal, goals.cal);
-            updateProgressBar('prot', totals.prot, goals.prot);
-            updateProgressBar('carb', totals.carb, goals.carb);
-            updateProgressBar('fat', totals.fat, goals.fat);
-
-            // 4. Update Chart
-            macroChart.data.datasets[0].data = [totals.prot, totals.carb, totals.fat];
-            macroChart.update();
-
-            // 5. Save
-            localStorage.setItem('entries', JSON.stringify(entries));
-            localStorage.setItem('goals', JSON.stringify(goals));
-        }
-
-        function updateProgressBar(type, current, goal) {
-            const percentage = Math.min((current / goal) * 100, 100);
-            document.getElementById(`bar-${type}`).style.width = `${percentage}%`;
-            document.getElementById(`prog-${type}-text`).innerText = `${current} / ${goal}${type === 'cal' ? '' : 'g'}`;
-        }
-
-        function addEntry(e) {
-            e.preventDefault();
-            const name = document.getElementById('name').value;
-            const cals = Number(document.getElementById('cals').value);
-            const prot = Number(document.getElementById('prot').value) || 0;
-            const carb = Number(document.getElementById('carb').value) || 0;
-            const fat = Number(document.getElementById('fat').value) || 0;
-
-            if (!name || !cals) return alert("Please enter food name and calories");
-
-            const entry = { id: Date.now(), name, cals, prot, carb, fat };
-            entries.push(entry);
-            
-            document.getElementById('food-form').reset();
-            updateUI();
-        }
-
-        function deleteEntry(id) {
-            entries = entries.filter(e => e.id !== id);
-            updateUI();
-        }
-
-        function resetDay() {
-            if(confirm("Are you sure you want to clear today's log?")) {
-                entries = [];
-                updateUI();
-            }
-        }
-
-        // --- MODAL FUNCTIONS ---
-        const modal = document.getElementById('goal-modal');
-        function openModal() {
-            document.getElementById('goal-cal-input').value = goals.cal;
-            document.getElementById('goal-prot-input').value = goals.prot;
-            document.getElementById('goal-carb-input').value = goals.carb;
-            document.getElementById('goal-fat-input').value = goals.fat;
-            modal.style.display = 'flex';
-        }
-        function closeModal() { modal.style.display = 'none'; }
+        meals.unshift(meal);
+        saveData();
+        renderUI();
         
-        document.getElementById('goal-form').addEventListener('submit', (e) => {
-            e.preventDefault();
-            goals = {
-                cal: Number(document.getElementById('goal-cal-input').value),
-                prot: Number(document.getElementById('goal-prot-input').value),
-                carb: Number(document.getElementById('goal-carb-input').value),
-                fat: Number(document.getElementById('goal-fat-input').value)
-            };
-            closeModal();
-            updateUI();
+        // Reset
+        document.getElementById('ai-input').value = '';
+        document.querySelector('.manual-form').classList.remove('active');
+    }
+
+    // --- UI RENDERING ---
+    function renderUI() {
+        const list = document.getElementById('food-list');
+        list.innerHTML = '';
+        
+        let totals = { cal: 0, prot: 0, carb: 0, fat: 0 };
+
+        meals.forEach(meal => {
+            totals.cal += meal.cals;
+            totals.prot += meal.prot;
+            totals.carb += meal.carb;
+            totals.fat += meal.fat;
+
+            list.innerHTML += `
+                <li class="food-item">
+                    <div>
+                        <strong>${meal.name}</strong><br>
+                        <span class="macros-tag">${meal.cals} kcal | P: ${meal.prot}g | C: ${meal.carb}g | F: ${meal.fat}g</span>
+                    </div>
+                    <button onclick="deleteMeal(${meal.id})" style="color:#dc2626; background:none; border:none; cursor:pointer;"><i class="fas fa-trash"></i></button>
+                </li>
+            `;
         });
 
-        // Init
-        document.getElementById('food-form').addEventListener('submit', addEntry);
-        updateUI();
+        // Update Dashboard
+        document.getElementById('disp-cal').innerText = totals.cal;
+        document.getElementById('disp-prot').innerText = totals.prot;
+        document.getElementById('disp-carb').innerText = totals.carb;
+        document.getElementById('disp-fat').innerText = totals.fat;
 
-    </script>
+        chart.data.datasets[0].data = [totals.prot, totals.carb, totals.fat];
+        chart.update();
+    }
+
+    function deleteMeal(id) {
+        meals = meals.filter(m => m.id !== id);
+        saveData();
+        renderUI();
+    }
+
+    function saveData() {
+        localStorage.setItem('meals_ai', JSON.stringify(meals));
+    }
+
+    // --- SETTINGS ---
+    function openSettings() { document.getElementById('settings-modal').style.display = 'grid'; }
+    function closeSettings() { document.getElementById('settings-modal').style.display = 'none'; }
+    function saveSettings() {
+        const key = document.getElementById('api-key-input').value;
+        if(key) {
+            localStorage.setItem('gemini_api_key', key);
+            apiKey = key;
+            closeSettings();
+        }
+    }
+
+    init();
+</script>
 </body>
 </html>
